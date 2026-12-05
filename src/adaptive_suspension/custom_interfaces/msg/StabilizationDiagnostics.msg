@@ -1,0 +1,11 @@
+float32 feature_count
+float32 inlier_ratio
+float32 spatial_coverage
+float32 jerk_pixels
+float32 jerk_theta
+float32 flow_coherence
+float32 smoothed_confidence
+float32 reset_count
+float32 recovery_count
+float32 lk_win_size
+float32 lk_levels

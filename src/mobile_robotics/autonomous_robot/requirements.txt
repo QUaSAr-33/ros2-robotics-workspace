@@ -1,0 +1,50 @@
+# ============================================================
+# requirements.txt
+# Autonomous Indoor Exploration & Mapping Robot
+# ============================================================
+# Install: pip install -r requirements.txt
+# ============================================================
+
+# ── Core vision ─────────────────────────────────────────────
+opencv-python>=4.8.0
+numpy>=1.24.0
+
+# ── ML / Object detection ───────────────────────────────────
+ultralytics>=8.0.0          # YOLOv8 (includes torch as dependency)
+
+# ── ROS2 Python dependencies (installed via apt, not pip) ───
+# rclpy                     # apt: ros-humble-rclpy
+# cv_bridge                 # apt: ros-humble-cv-bridge
+# sensor_msgs               # included with ROS2
+# nav_msgs                  # included with ROS2
+# geometry_msgs             # included with ROS2
+# tf2_ros                   # apt: ros-humble-tf2-ros
+# visualization_msgs        # included with ROS2
+
+# ── Tracking ────────────────────────────────────────────────
+scipy>=1.10.0               # Hungarian algorithm for SORT
+
+# ── Hardware / serial ────────────────────────────────────────
+pyserial>=3.5               # USB serial to ESP32/Arduino
+
+# ── Utilities ────────────────────────────────────────────────
+PyYAML>=6.0
+Pillow>=10.0.0
+
+# ── Testing ──────────────────────────────────────────────────
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# ── Optional: depth camera support ──────────────────────────
+# pyrealsense2              # pip install pyrealsense2  (Intel RealSense)
+# pyzed                     # ZED SDK (install from stereolabs.com)
+
+# ── Optional: GPU acceleration ───────────────────────────────
+# torch with CUDA is installed automatically by ultralytics
+# For Jetson: install torch from NVIDIA wheel index instead of PyPI
+# See: https://developer.nvidia.com/embedded/pytorch
+
+# ── Optional: SLAM (installed via apt, not pip) ──────────────
+# ros-humble-slam-toolbox
+# ros-humble-rtabmap-ros
+# ros-humble-nav2-bringup

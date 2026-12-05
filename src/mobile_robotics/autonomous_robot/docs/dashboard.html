@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autonomous Robot Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: rgba(99,179,237,0.15);
+    --accent: #63b3ed;
+    --accent2: #68d391;
+    --accent3: #f6e05e;
+    --accent4: #fc8181;
+    --accent5: #b794f4;
+    --text: #e2e8f0;
+    --muted: #718096;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Space Grotesk', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Grid background ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(99,179,237,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(99,179,237,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .robot-icon {
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, var(--accent), var(--accent5));
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    flex-shrink: 0;
+    box-shadow: 0 0 24px rgba(99,179,237,0.4);
+  }
+
+  h1 { font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-top: 0.3rem;
+  }
+
+  /* ── Status Bar ── */
+  .status-bar {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 0.4rem 1rem;
+    font-size: 0.78rem;
+    font-family: var(--mono);
+    transition: all 0.3s;
+  }
+
+  .status-pill.active { border-color: var(--accent2); }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .dot.green { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); animation: pulse 2s infinite; }
+  .dot.blue  { background: var(--accent);  box-shadow: 0 0 6px var(--accent); animation: pulse 2s infinite 0.3s; }
+  .dot.amber { background: var(--accent3); box-shadow: 0 0 6px var(--accent3); animation: pulse 2s infinite 0.6s; }
+  .dot.red   { background: var(--accent4); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── Tab Nav ── */
+  .tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.5rem;
+    overflow-x: auto;
+  }
+
+  .tab {
+    background: none;
+    border: 1px solid transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 0.5rem 1.2rem;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+
+  .tab:hover { color: var(--text); border-color: var(--border); }
+  .tab.active {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: rgba(99,179,237,0.08);
+  }
+
+  /* ── Panels ── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── Architecture Panel ── */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 1.5rem;
+  }
+
+  .pipeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .node-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .node-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--node-color, var(--accent));
+    border-radius: 3px 0 0 3px;
+  }
+
+  .node-card:hover {
+    border-color: var(--node-color, var(--accent));
+    transform: translateX(4px);
+    box-shadow: -4px 0 20px rgba(99,179,237,0.1);
+  }
+
+  .node-card.selected {
+    border-color: var(--node-color, var(--accent));
+    background: var(--surface2);
+  }
+
+  .node-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+  }
+
+  .node-name {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--node-color, var(--accent));
+  }
+
+  .node-tag {
+    font-size: 0.65rem;
+    font-family: var(--mono);
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    background: rgba(99,179,237,0.1);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .node-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .node-topics {
+    display: flex;
+    gap: 0.4rem;
+    margin-top: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .topic-badge {
+    font-size: 0.65rem;
+    font-family: var(--mono);
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.05);
+    color: var(--muted);
+  }
+
+  .topic-badge.pub { color: var(--accent2); background: rgba(104,211,145,0.08); }
+  .topic-badge.sub { color: var(--accent3); background: rgba(246,224,94,0.08); }
+
+  .arrow-down {
+    text-align: center;
+    color: var(--muted);
+    font-size: 1.2rem;
+    padding: 0.3rem 0;
+    line-height: 1;
+  }
+
+  /* ── Detail Panel ── */
+  .detail-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    height: fit-content;
+    position: sticky;
+    top: 1rem;
+  }
+
+  .detail-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    color: var(--accent);
+  }
+
+  .detail-section {
+    margin-bottom: 1.2rem;
+  }
+
+  .detail-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+    font-family: var(--mono);
+  }
+
+  .detail-value {
+    font-size: 0.8rem;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .code-line {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--accent2);
+    padding: 0.2rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+
+  /* ── Files Panel ── */
+  .file-tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 2;
+  }
+
+  .tree-dir { color: var(--accent); }
+  .tree-file { color: var(--text); }
+  .tree-file.py { color: var(--accent2); }
+  .tree-file.yaml { color: var(--accent3); }
+  .tree-file.launch { color: var(--accent5); }
+  .tree-indent { margin-left: 1.2rem; }
+
+  /* ── Topics Panel ── */
+  .topics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+  }
+
+  .topic-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem;
+  }
+
+  .topic-card-name {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--accent);
+    margin-bottom: 0.4rem;
+    word-break: break-all;
+  }
+
+  .topic-card-type {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .topic-card-desc {
+    font-size: 0.75rem;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .dir-badge {
+    display: inline-block;
+    font-size: 0.6rem;
+    font-family: var(--mono);
+    padding: 0.1rem 0.4rem;
+    border-radius: 3px;
+    margin-right: 0.3rem;
+    vertical-align: middle;
+  }
+
+  .dir-badge.pub { background: rgba(104,211,145,0.15); color: var(--accent2); }
+  .dir-badge.sub { background: rgba(246,224,94,0.15); color: var(--accent3); }
+
+  /* ── Phases Panel ── */
+  .phases-list { display: flex; flex-direction: column; gap: 1rem; }
+
+  .phase-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    gap: 1rem;
+    align-items: start;
+    transition: border-color 0.2s;
+  }
+
+  .phase-card:hover { border-color: rgba(99,179,237,0.3); }
+
+  .phase-num {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+    border: 2px solid;
+  }
+
+  .phase-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+  }
+
+  .phase-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.6; }
+
+  .phase-tags {
+    display: flex;
+    gap: 0.4rem;
+    margin-top: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .phase-tag {
+    font-size: 0.65rem;
+    font-family: var(--mono);
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.05);
+    color: var(--muted);
+  }
+
+  /* ── Hardware Panel ── */
+  .hw-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+  }
+
+  .hw-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+
+  .hw-tier {
+    font-size: 0.65rem;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hw-item {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.78rem;
+  }
+
+  .hw-role { color: var(--muted); min-width: 90px; flex-shrink: 0; }
+  .hw-name { color: var(--text); font-family: var(--mono); }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .arch-grid { grid-template-columns: 1fr; }
+    .detail-panel { position: static; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="robot-icon">🤖</div>
+    <div>
+      <h1>Autonomous <span>Indoor Robot</span></h1>
+      <div class="subtitle">ROS2 · OpenCV · YOLOv8 · SLAM · Nav2 · Frontier Exploration</div>
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <div class="status-pill active"><div class="dot green"></div>7 Nodes Defined</div>
+    <div class="status-pill active"><div class="dot blue"></div>Full Pipeline</div>
+    <div class="status-pill active"><div class="dot amber"></div>18 ROS Topics</div>
+    <div class="status-pill"><div class="dot red"></div>Hardware: Optional</div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" onclick="showTab('arch')">Architecture</button>
+    <button class="tab" onclick="showTab('files')">File Structure</button>
+    <button class="tab" onclick="showTab('topics')">Topics & Msgs</button>
+    <button class="tab" onclick="showTab('phases')">Dev Phases</button>
+    <button class="tab" onclick="showTab('hardware')">Hardware</button>
+  </nav>
+
+  <!-- ══ ARCHITECTURE PANEL ══════════════════════════════════════════ -->
+  <div id="tab-arch" class="panel active">
+    <div class="arch-grid">
+      <div class="pipeline" id="pipeline"></div>
+      <div class="detail-panel" id="detail-panel">
+        <div class="detail-title">← Select a node</div>
+        <div class="detail-value" style="color:var(--muted);font-size:0.8rem;">
+          Click any node in the pipeline to see its details, parameters, and key logic.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ FILES PANEL ════════════════════════════════════════════════ -->
+  <div id="tab-files" class="panel">
+    <div class="file-tree" id="file-tree"></div>
+  </div>
+
+  <!-- ══ TOPICS PANEL ═══════════════════════════════════════════════ -->
+  <div id="tab-topics" class="panel">
+    <div class="topics-grid" id="topics-grid"></div>
+  </div>
+
+  <!-- ══ PHASES PANEL ═══════════════════════════════════════════════ -->
+  <div id="tab-phases" class="panel">
+    <div class="phases-list" id="phases-list"></div>
+  </div>
+
+  <!-- ══ HARDWARE PANEL ═════════════════════════════════════════════ -->
+  <div id="tab-hardware" class="panel">
+    <div class="hw-grid" id="hw-grid"></div>
+  </div>
+
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// DATA
+// ════════════════════════════════════════════════════════════════
+
+const NODES = [
+  {
+    id: 'camera',
+    name: 'camera_node',
+    color: '#63b3ed',
+    tag: 'SENSOR LAYER',
+    desc: 'Captures frames from webcam, RTSP, or video file. Publishes raw + compressed images + camera intrinsics.',
+    tech: 'OpenCV VideoCapture · cv_bridge · image_transport',
+    publishes: ['/camera/image_raw', '/camera/image_compressed', '/camera/camera_info'],
+    subscribes: [],
+    params: ['device_id: 0', 'width: 640', 'height: 480', 'fps: 30', 'frame_id: camera_link'],
+    file: 'src/camera_node/camera_node.py',
+    keyLogic: 'VideoCapture → encode JPEG → publish sensor_msgs/Image + CompressedImage + CameraInfo at ~30Hz'
+  },
+  {
+    id: 'preprocess',
+    name: 'vision_preprocessing_node',
+    color: '#68d391',
+    tag: 'CV PIPELINE',
+    desc: 'Classical OpenCV pipeline: background subtraction, optical flow, edge detection, ROI candidates.',
+    tech: 'MOG2 BGSubtractor · Farneback Optical Flow · Canny · Morphology',
+    publishes: ['/vision/preprocessed', '/vision/motion_mask', '/vision/optical_flow', '/vision/edge_map', '/vision/roi_candidates'],
+    subscribes: ['/camera/image_raw'],
+    params: ['enable_motion_detect: true', 'enable_optical_flow: true', 'blur_kernel: 5', 'canny_low: 50', 'canny_high: 150', 'learning_rate: 0.005'],
+    file: 'src/vision_preprocessing_node/vision_preprocessing_node.py',
+    keyLogic: 'GaussianBlur → HistEq → MOG2 → morphClose → contours → Farneback → Canny'
+  },
+  {
+    id: 'detect',
+    name: 'object_detection_node',
+    color: '#f6e05e',
+    tag: 'ML / YOLO',
+    desc: 'Real-time YOLO v8 object detection with rough monocular depth estimation from apparent bounding box size.',
+    tech: 'Ultralytics YOLOv8 · COCO 80 classes · pinhole depth model',
+    publishes: ['/detection/image_annotated', '/detection/detections'],
+    subscribes: ['/vision/preprocessed'],
+    params: ['model_path: yolov8n.pt', 'confidence_min: 0.45', 'iou_threshold: 0.45', 'device: cpu', 'max_det: 50'],
+    file: 'src/object_detection_node/object_detection_node.py',
+    keyLogic: 'YOLO.predict() → filter classes → estimate depth from bbox height → annotate frame → publish DetectionArray'
+  },
+  {
+    id: 'track',
+    name: 'tracking_node',
+    color: '#b794f4',
+    tag: 'TRACKING',
+    desc: 'Multi-object tracking using SORT: Kalman filter prediction + Hungarian algorithm assignment. Persistent track IDs across frames.',
+    tech: 'Kalman Filter (cv2) · Hungarian Assignment (scipy) · IoU matching',
+    publishes: ['/tracking/tracks', '/tracking/image_annotated'],
+    subscribes: ['/detection/detections', '/detection/image_annotated'],
+    params: ['max_age: 30', 'min_hits: 3', 'iou_threshold: 0.3'],
+    file: 'src/tracking_node/tracking_node.py',
+    keyLogic: 'KalmanPredict → IoU cost matrix → Hungarian assign → update/spawn/kill tracks → confirm at 3 hits'
+  },
+  {
+    id: 'semmap',
+    name: 'semantic_mapping_node',
+    color: '#fc8181',
+    tag: 'SEMANTIC MAP',
+    desc: 'Fuses detections + TF transforms into a persistent world-frame object map. Merges nearby same-class detections. Publishes RViz2 markers.',
+    tech: 'TF2 · MarkerArray · OpenCV 2D render · JSON persistence',
+    publishes: ['/semantic_map/objects', '/semantic_map/markers', '/semantic_map/image'],
+    subscribes: ['/detection/detections', '/tf', '/map'],
+    params: ['merge_dist_m: 1.0', 'min_observations: 3', 'publish_rate_hz: 2.0', 'save_path: /tmp/semantic_map.json'],
+    file: 'src/semantic_mapping_node/semantic_mapping_node.py',
+    keyLogic: 'Detection → world coords via TF → merge/create SemanticObject → EMA update → publish MarkerArray + 2D image'
+  },
+  {
+    id: 'nav',
+    name: 'navigation_node',
+    color: '#63b3ed',
+    tag: 'EXPLORATION',
+    desc: 'Frontier-Based Exploration: detects free↔unknown boundaries on the SLAM map, clusters them, scores by size+proximity, sends best goal to Nav2.',
+    tech: 'Frontier detection · Connected components · Hungarian scoring · Nav2 action client',
+    publishes: ['/navigation/frontier_image', '/navigate_to_pose (action)'],
+    subscribes: ['/map', '/semantic_map/objects'],
+    params: ['min_frontier_size: 5', 'frontier_dist_min: 0.5m', 'frontier_dist_max: 8.0m', 'coverage_goal_pct: 80.0'],
+    file: 'src/navigation_node/navigation_node.py',
+    keyLogic: 'OccGrid → free&unknown mask → connectedComponents → score(size-dist) → best frontier → Nav2 NavigateToPose'
+  },
+  {
+    id: 'motor',
+    name: 'motor_control_node',
+    color: '#68d391',
+    tag: 'ACTUATOR',
+    desc: 'Differential drive kinematics: converts /cmd_vel Twist → wheel RPM → serial to ESP32. Dead-reckoning odometry + TF broadcast.',
+    tech: 'Diff-drive kinematics · Ramp limiter · Watchdog · Dead-reckoning · TF2 broadcaster',
+    publishes: ['/odom', '/motor/left_rpm', '/motor/right_rpm', '/tf (odom→base_link)'],
+    subscribes: ['/cmd_vel'],
+    params: ['wheel_radius_m: 0.065', 'wheelbase_m: 0.22', 'max_rpm: 200', 'watchdog_s: 0.5', 'simulation_mode: true'],
+    file: 'src/motor_control_node/motor_control_node.py',
+    keyLogic: 'Twist → inv_kinematics → ramp_limit → serial "L<rpm> R<rpm>" → encoder→odom→TF at 50Hz'
+  },
+];
+
+const TOPICS = [
+  { name: '/camera/image_raw',         type: 'sensor_msgs/Image',             dir: 'pub', from: 'camera_node',              desc: 'Raw BGR frames from webcam at up to 30 FPS' },
+  { name: '/camera/image_compressed',  type: 'sensor_msgs/CompressedImage',   dir: 'pub', from: 'camera_node',              desc: 'JPEG-compressed frames, quality 85' },
+  { name: '/camera/camera_info',       type: 'sensor_msgs/CameraInfo',        dir: 'pub', from: 'camera_node',              desc: 'Pinhole camera intrinsics for projection math' },
+  { name: '/vision/preprocessed',      type: 'sensor_msgs/Image',             dir: 'pub', from: 'vision_preprocessing_node',desc: 'Histogram-equalised denoised frame' },
+  { name: '/vision/motion_mask',       type: 'sensor_msgs/Image',             dir: 'pub', from: 'vision_preprocessing_node',desc: 'Binary MOG2 motion mask' },
+  { name: '/vision/optical_flow',      type: 'sensor_msgs/Image',             dir: 'pub', from: 'vision_preprocessing_node',desc: 'Farneback dense flow visualised as HSV' },
+  { name: '/vision/edge_map',          type: 'sensor_msgs/Image',             dir: 'pub', from: 'vision_preprocessing_node',desc: 'Canny edge detection output' },
+  { name: '/vision/roi_candidates',    type: 'sensor_msgs/Image',             dir: 'pub', from: 'vision_preprocessing_node',desc: 'Annotated frame with motion ROI bounding boxes' },
+  { name: '/detection/image_annotated',type: 'sensor_msgs/Image',             dir: 'pub', from: 'object_detection_node',    desc: 'YOLO-annotated frame with class labels and depth' },
+  { name: '/detection/detections',     type: 'DetectionArray (custom)',       dir: 'pub', from: 'object_detection_node',    desc: 'Structured detections: class, bbox, confidence, depth' },
+  { name: '/tracking/tracks',          type: 'DetectionArray (custom)',       dir: 'pub', from: 'tracking_node',            desc: 'Detections with persistent track_id assigned' },
+  { name: '/tracking/image_annotated', type: 'sensor_msgs/Image',             dir: 'pub', from: 'tracking_node',            desc: 'Frame annotated with track IDs and centroids' },
+  { name: '/semantic_map/objects',     type: 'SemanticMap (custom)',          dir: 'pub', from: 'semantic_mapping_node',    desc: 'World-frame object list with EMA-averaged positions' },
+  { name: '/semantic_map/markers',     type: 'visualization_msgs/MarkerArray',dir: 'pub', from: 'semantic_mapping_node',   desc: 'RViz2 sphere + text markers for all confirmed objects' },
+  { name: '/semantic_map/image',       type: 'sensor_msgs/Image',             dir: 'pub', from: 'semantic_mapping_node',   desc: 'Top-down 2D map render with coloured object dots' },
+  { name: '/navigation/frontier_image',type: 'sensor_msgs/Image',             dir: 'pub', from: 'navigation_node',         desc: 'Debug: occupancy grid with frontier clusters highlighted' },
+  { name: '/odom',                     type: 'nav_msgs/Odometry',             dir: 'pub', from: 'motor_control_node',       desc: 'Dead-reckoning odometry at 50 Hz' },
+  { name: '/cmd_vel',                  type: 'geometry_msgs/Twist',           dir: 'sub', from: 'motor_control_node ← Nav2',desc: 'Nav2 velocity commands consumed by motor controller' },
+];
+
+const PHASES = [
+  { n: 1, color: '#63b3ed', title: 'Camera + ROS2 foundation', desc: 'Get webcam streaming in ROS2. Visualize /camera/image_raw in RViz2 or rqt_image_view. Understand publishers, subscribers, and the message cycle.', tags: ['camera_node', 'RViz2', 'rqt_image_view', 'cv_bridge', '1-2 days'] },
+  { n: 2, color: '#68d391', title: 'Classical computer vision', desc: 'Add vision_preprocessing_node. Watch motion masks update in real time. Tune MOG2 learning rate. Visualize optical flow vectors. Learn the OpenCV pipeline.', tags: ['vision_preprocessing_node', 'MOG2', 'Farneback', 'Canny', '2-3 days'] },
+  { n: 3, color: '#f6e05e', title: 'YOLOv8 object detection', desc: 'Integrate Ultralytics YOLO. Detect chairs, people, bottles in real time. Measure FPS. Optimize: try nano vs small model. Understand inference latency tradeoffs.', tags: ['object_detection_node', 'YOLOv8', 'COCO', 'confidence tuning', '2-3 days'] },
+  { n: 4, color: '#b794f4', title: 'Multi-object tracking', desc: 'Add SORT tracking. Persistent IDs across frames even through occlusion. Debug missed assignments and ID switches. Learn Kalman filters hands-on.', tags: ['tracking_node', 'SORT', 'Kalman', 'Hungarian', '2-3 days'] },
+  { n: 5, color: '#fc8181', title: 'SLAM — map and localize', desc: 'Install slam_toolbox. Drive the robot around. Watch the map build in RViz2. Learn the map→odom→base_link TF tree. Debug transform timing issues.', tags: ['slam_toolbox', 'TF2', 'OccupancyGrid', '/map', '3-5 days'] },
+  { n: 6, color: '#f6ad55', title: 'Semantic mapping', desc: 'Project detections into world coordinates using TF. Watch "chair at (2.1, 1.4)" appear on the map. Tune merge distance. The robot starts to "understand" the room.', tags: ['semantic_mapping_node', 'world projection', 'MarkerArray', 'JSON', '3-4 days'] },
+  { n: 7, color: '#63b3ed', title: 'Frontier-based exploration', desc: 'The robot chooses where to go autonomously. Enable Nav2. Watch it drive to frontiers, build the map, stop when coverage reaches 80%. This is where it all comes together.', tags: ['navigation_node', 'Nav2', 'Frontier-Based Exploration', 'coverage metric', '4-5 days'] },
+  { n: 8, color: '#68d391', title: 'Real hardware deployment', desc: 'Wire up ESP32 motor controller. Calibrate wheel encoder ticks. Tune PID. Deal with drift, wheel slip, sensor noise. The hardest and most educational phase.', tags: ['motor_control_node', 'ESP32', 'serial', 'encoder odometry', '3-7 days'] },
+];
+
+const HARDWARE = [
+  {
+    tier: '🟢 MINIMAL (Laptop Only)',
+    color: '#68d391',
+    items: [
+      { role: 'Computer',   name: 'Any laptop with Python 3.10+' },
+      { role: 'Camera',     name: 'Built-in webcam or USB 720p cam' },
+      { role: 'Simulation', name: 'simulation_mode: true in motor_control_node' },
+      { role: 'Cost',       name: '$0 extra — prototype everything first' },
+    ]
+  },
+  {
+    tier: '🟡 BASIC ROBOT',
+    color: '#f6e05e',
+    items: [
+      { role: 'Compute',    name: 'Raspberry Pi 4 (4GB)' },
+      { role: 'Camera',     name: 'USB webcam 1080p' },
+      { role: 'MCU',        name: 'ESP32 (motor + encoder)' },
+      { role: 'Driver',     name: 'L298N / TB6612FNG' },
+      { role: 'Chassis',    name: 'Diff drive, 22cm wheelbase' },
+      { role: 'Battery',    name: '3S LiPo 2200mAh' },
+      { role: 'Cost',       name: '~$80–120' },
+    ]
+  },
+  {
+    tier: '🟠 INTERMEDIATE',
+    color: '#f6ad55',
+    items: [
+      { role: 'Compute',    name: 'Jetson Nano (4GB)' },
+      { role: 'Camera',     name: 'Intel RealSense D435 (RGB+D)' },
+      { role: 'LIDAR',      name: 'RPLIDAR A1 (scan + better SLAM)' },
+      { role: 'SLAM',       name: 'RTAB-Map (RGB-D + LIDAR fusion)' },
+      { role: 'Detection',  name: 'YOLOv8s on CUDA — ~60 FPS' },
+      { role: 'Cost',       name: '~$400–600' },
+    ]
+  },
+  {
+    tier: '🔴 HIGH-END',
+    color: '#fc8181',
+    items: [
+      { role: 'Compute',    name: 'Jetson Orin NX 16GB' },
+      { role: 'Camera',     name: 'ZED2 stereo + built-in IMU' },
+      { role: 'LIDAR',      name: 'RPLIDAR S1 (360°)' },
+      { role: 'SLAM',       name: 'ORB-SLAM3 / RTAB-Map' },
+      { role: 'Detection',  name: 'YOLOv8m + TensorRT FP16' },
+      { role: 'Driver',     name: 'Sabertooth 2x12' },
+      { role: 'Cost',       name: '~$1,200–2,000' },
+    ]
+  },
+];
+
+const FILE_TREE = `<span class="tree-dir">autonomous_robot/</span>
+<div class="tree-indent">
+<span class="tree-dir">src/</span>
+<div class="tree-indent">
+<span class="tree-dir">camera_node/</span>
+<div class="tree-indent"><span class="tree-file py">camera_node.py</span> <span style="color:var(--muted);font-size:0.7rem;">— webcam → /camera/image_raw</span></div>
+<span class="tree-dir">vision_preprocessing_node/</span>
+<div class="tree-indent"><span class="tree-file py">vision_preprocessing_node.py</span> <span style="color:var(--muted);font-size:0.7rem;">— MOG2 + flow + edges</span></div>
+<span class="tree-dir">object_detection_node/</span>
+<div class="tree-indent"><span class="tree-file py">object_detection_node.py</span> <span style="color:var(--muted);font-size:0.7rem;">— YOLOv8 inference</span></div>
+<span class="tree-dir">tracking_node/</span>
+<div class="tree-indent"><span class="tree-file py">tracking_node.py</span> <span style="color:var(--muted);font-size:0.7rem;">— SORT: Kalman + Hungarian</span></div>
+<span class="tree-dir">semantic_mapping_node/</span>
+<div class="tree-indent"><span class="tree-file py">semantic_mapping_node.py</span> <span style="color:var(--muted);font-size:0.7rem;">— world-frame object map</span></div>
+<span class="tree-dir">navigation_node/</span>
+<div class="tree-indent"><span class="tree-file py">navigation_node.py</span> <span style="color:var(--muted);font-size:0.7rem;">— frontier exploration</span></div>
+<span class="tree-dir">motor_control_node/</span>
+<div class="tree-indent"><span class="tree-file py">motor_control_node.py</span> <span style="color:var(--muted);font-size:0.7rem;">— diff drive + odometry</span></div>
+<span class="tree-dir">robot_interfaces/</span>
+<div class="tree-indent"><span class="tree-file">INTERFACES.md</span> <span style="color:var(--muted);font-size:0.7rem;">— msg/srv/action definitions</span></div>
+</div>
+<span class="tree-dir">launch/</span>
+<div class="tree-indent"><span class="tree-file launch">autonomous_robot.launch.py</span> <span style="color:var(--muted);font-size:0.7rem;">— full system bringup</span></div>
+<span class="tree-dir">config/</span>
+<div class="tree-indent"><span class="tree-file yaml">robot_config.yaml</span> <span style="color:var(--muted);font-size:0.7rem;">— all node parameters</span></div>
+<span class="tree-dir">scripts/</span>
+<div class="tree-indent"><span class="tree-file">setup.sh</span> <span style="color:var(--muted);font-size:0.7rem;">— one-shot dev env setup</span></div>
+<span class="tree-dir">models/</span>
+<div class="tree-indent"><span class="tree-file">yolov8n.pt</span> <span style="color:var(--muted);font-size:0.7rem;">— auto-downloaded by setup.sh</span></div>
+<span class="tree-dir">tests/</span>
+<div class="tree-indent"><span class="tree-file py">test_detection.py</span></div>
+</div>
+<span class="tree-file">CMakeLists.txt</span>
+<span class="tree-file yaml">package.xml</span>
+<span class="tree-file">setup.cfg</span>
+<span class="tree-file">README.md</span>`;
+
+// ════════════════════════════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════════════════════════════
+
+function showTab(id) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['arch','files','topics','phases','hardware'][i] === id));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+}
+
+function renderPipeline() {
+  const c = document.getElementById('pipeline');
+  NODES.forEach((node, i) => {
+    const card = document.createElement('div');
+    card.className = 'node-card';
+    card.style.setProperty('--node-color', node.color);
+    card.innerHTML = `
+      <div class="node-header">
+        <span class="node-name">${node.name}</span>
+        <span class="node-tag">${node.tag}</span>
+      </div>
+      <div class="node-desc">${node.desc.split('.')[0]}.</div>
+      <div class="node-topics">
+        ${node.subscribes.slice(0,2).map(t => `<span class="topic-badge sub">↓ ${t.split('/').pop()}</span>`).join('')}
+        ${node.publishes.slice(0,2).map(t => `<span class="topic-badge pub">↑ ${t.split('/').pop()}</span>`).join('')}
+      </div>`;
+    card.onclick = () => selectNode(node, card);
+    c.appendChild(card);
+    if (i < NODES.length - 1) {
+      const arr = document.createElement('div');
+      arr.className = 'arrow-down';
+      arr.textContent = '↓';
+      c.appendChild(arr);
+    }
+  });
+}
+
+function selectNode(node, el) {
+  document.querySelectorAll('.node-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  const d = document.getElementById('detail-panel');
+  d.innerHTML = `
+    <div class="detail-title" style="color:${node.color}">${node.name}</div>
+    <div class="detail-section">
+      <div class="detail-label">Description</div>
+      <div class="detail-value">${node.desc}</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">Technology</div>
+      <div class="detail-value">${node.tech}</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">Publishes</div>
+      ${node.publishes.map(t => `<div class="code-line">↑ ${t}</div>`).join('')}
+    </div>
+    ${node.subscribes.length ? `<div class="detail-section">
+      <div class="detail-label">Subscribes</div>
+      ${node.subscribes.map(t => `<div class="code-line" style="color:var(--accent3)">↓ ${t}</div>`).join('')}
+    </div>` : ''}
+    <div class="detail-section">
+      <div class="detail-label">Key Parameters</div>
+      ${node.params.map(p => `<div class="code-line" style="color:var(--muted)">${p}</div>`).join('')}
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">Key Logic</div>
+      <div class="detail-value" style="font-family:var(--mono);font-size:0.72rem;color:var(--muted)">${node.keyLogic}</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">File</div>
+      <div class="code-line" style="color:var(--accent5)">${node.file}</div>
+    </div>`;
+}
+
+function renderTopics() {
+  const g = document.getElementById('topics-grid');
+  TOPICS.forEach(t => {
+    const card = document.createElement('div');
+    card.className = 'topic-card';
+    card.innerHTML = `
+      <div class="topic-card-name">${t.name}</div>
+      <div class="topic-card-type">
+        <span class="dir-badge ${t.dir}">${t.dir === 'pub' ? 'PUB' : 'SUB'}</span>
+        ${t.type}
+      </div>
+      <div class="topic-card-desc">${t.desc}</div>
+      <div style="margin-top:0.5rem;font-size:0.65rem;color:var(--muted);font-family:var(--mono)">${t.from}</div>`;
+    g.appendChild(card);
+  });
+}
+
+function renderPhases() {
+  const c = document.getElementById('phases-list');
+  PHASES.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'phase-card';
+    card.innerHTML = `
+      <div class="phase-num" style="color:${p.color};border-color:${p.color}">${p.n}</div>
+      <div>
+        <div class="phase-title" style="color:${p.color}">Phase ${p.n} — ${p.title}</div>
+        <div class="phase-desc">${p.desc}</div>
+        <div class="phase-tags">${p.tags.map(t => `<span class="phase-tag">${t}</span>`).join('')}</div>
+      </div>`;
+    c.appendChild(card);
+  });
+}
+
+function renderHardware() {
+  const g = document.getElementById('hw-grid');
+  HARDWARE.forEach(tier => {
+    const card = document.createElement('div');
+    card.className = 'hw-card';
+    card.innerHTML = `
+      <div class="hw-tier" style="color:${tier.color}">${tier.tier}</div>
+      ${tier.items.map(i => `
+        <div class="hw-item">
+          <div class="hw-role">${i.role}</div>
+          <div class="hw-name">${i.name}</div>
+        </div>`).join('')}`;
+    g.appendChild(card);
+  });
+}
+
+// ── Init ──
+document.getElementById('file-tree').innerHTML = FILE_TREE;
+renderPipeline();
+renderTopics();
+renderPhases();
+renderHardware();
+</script>
+</body>
+</html>

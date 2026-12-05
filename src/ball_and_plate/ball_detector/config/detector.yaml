@@ -1,0 +1,14 @@
+ball_detector:
+  ros__parameters:
+
+    plate_width_m: 0.30
+    plate_height_m: 0.30
+
+    lower_h: 0
+    upper_h: 10
+
+    lower_s: 120
+    upper_s: 255
+
+    lower_v: 70
+    upper_v: 255

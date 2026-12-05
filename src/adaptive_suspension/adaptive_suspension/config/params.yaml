@@ -1,0 +1,133 @@
+# ============================================================
+# Adaptive Suspension System - Configuration
+# ============================================================
+
+camera_node:
+  ros__parameters:
+    camera_index: 0                  # /dev/video0 (your PC webcam)
+    frame_width: 1280
+    frame_height: 720
+    fps: 30
+    camera_height_m: 0.50            # Camera height above tyre (metres)
+    camera_tilt_deg: 45.0            # Camera downward tilt angle (degrees)
+    detection_distance_m: 0.50       # Road region in front of tyre (metres)
+    publish_raw: true
+    publish_undistorted: false
+    # Camera intrinsics (calibrate with ros2 run camera_calibration cameracalibrator)
+    # Leave zeros to skip undistortion
+    fx: 0.0
+    fy: 0.0
+    cx: 0.0
+    cy: 0.0
+    k1: 0.0
+    k2: 0.0
+    p1: 0.0
+    p2: 0.0
+
+road_profile_node:
+  ros__parameters:
+    # ROI: fraction of image used for road scanning (bottom portion)
+    roi_top_fraction: 0.35           # Top of ROI = 35% from bottom
+    # Bump detection thresholds
+    edge_canny_low: 50
+    edge_canny_high: 150
+    bump_height_threshold_px: 8      # Min pixel height change to count as bump
+    bump_min_width_px: 10            # Min bump width in pixels
+    bump_merge_gap_px: 20            # Merge bumps closer than this (px)
+    # Perspective / geometry
+    pixels_per_meter: 200.0          # Calibrate this for your setup
+    # Profile smoothing
+    profile_smooth_kernel: 11
+    # Max bumps tracked simultaneously
+    max_bumps: 10
+
+vehicle_speed_node:
+  ros__parameters:
+    # Speed estimation method: 'optical_flow' | 'manual' | 'gps'
+    method: optical_flow
+    # Optical flow parameters
+    of_feature_quality: 0.3
+    of_min_distance: 7
+    of_max_corners: 150
+    of_window_size: 21
+    of_pyr_levels: 3
+    # Scale: how many pixels = 1 metre (road plane, calibrate empirically)
+    road_pixels_per_meter: 200.0
+    # Manual override speed (m/s) — used when method=manual
+    manual_speed_mps: 5.0
+    # Low-pass filter alpha for speed smoothing
+    speed_filter_alpha: 0.25
+    publish_hz: 20
+
+predetection_node:
+  ros__parameters:
+    # Predetection distance: how far ahead camera sees (metres)
+    lookahead_distance_m: 0.50
+    # Minimum speed below which no predetection delay is applied (m/s)
+    min_speed_mps: 0.3
+    # Maximum queue depth for pending bump events
+    max_queue_depth: 20
+
+pid_controller_node:
+  ros__parameters:
+    # PID gains for damping coefficient control
+    kp: 1.8
+    ki: 0.12
+    kd: 0.35
+    # Damping coefficient limits (Ns/m or your hardware unit)
+    damping_min: 500.0
+    damping_max: 5000.0
+    damping_default: 1500.0          # Flat road baseline
+    # Setpoint: desired vertical velocity error = 0
+    setpoint: 0.0
+    # Anti-windup clamp for integrator
+    integral_clamp: 300.0
+    # Rate at which PID runs (Hz)
+    control_hz: 50
+    # Bump severity → damping multiplier mapping
+    # severity_level: [0=smooth, 1=minor, 2=moderate, 3=severe]
+    severity_multipliers: [1.0, 1.4, 2.2, 3.5]
+    # Soft landing: ramp back to default over this many seconds after bump
+    recovery_time_s: 1.5
+
+serial_output_node:
+  ros__parameters:
+    port: /dev/ttyUSB0              # Change to your serial device
+    baud_rate: 115200
+    # Output format: 'csv' | 'json' | 'binary'
+    output_format: csv
+    # CSV column order (all available fields):
+    # timestamp, damping, speed_mps, bump_count, bump_severity,
+    # bump_distance_m, pid_p, pid_i, pid_d, road_roughness
+    csv_columns:
+      - timestamp
+      - damping
+      - speed_mps
+      - bump_count
+      - bump_severity
+      - bump_distance_m
+      - pid_output
+      - road_roughness
+    publish_hz: 50
+    # If serial port unavailable, log to file instead
+    fallback_to_file: true
+    fallback_file: /tmp/suspension_output.csv
+
+visualization_node:
+  ros__parameters:
+    window_name: "Adaptive Suspension Dashboard"
+    display_width: 1600
+    display_height: 900
+    # Camera feed panel size within dashboard
+    camera_panel_w: 800
+    camera_panel_h: 450
+    # Overlay colors (BGR)
+    color_bump: [0, 60, 255]         # Red-orange for bumps
+    color_safe: [50, 220, 50]        # Green for clear road
+    color_roi: [255, 200, 0]         # Cyan for ROI boundary
+    color_profile: [0, 255, 220]     # Yellow-green for road profile
+    # Graph history length (samples)
+    graph_history: 200
+    show_optical_flow: false         # Toggle flow vectors (expensive)
+    show_bump_distances: true
+    show_pid_tuning: true            # Live PID P/I/D bars

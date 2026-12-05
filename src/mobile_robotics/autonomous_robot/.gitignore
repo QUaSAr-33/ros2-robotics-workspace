@@ -1,0 +1,46 @@
+# ROS2 build artifacts
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+.eggs/
+
+# Models (large files)
+*.pt
+*.onnx
+*.engine
+*.trt
+
+# Maps and bags
+*.pgm
+*.bag
+*.db3
+robot_bags/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+/tmp/
+
+# Semantic maps (runtime files)
+*.json
+
+# Arduino build
+firmware/**/.build/
+firmware/**/build/

@@ -1,0 +1,96 @@
+# ============================================================
+# robot_config.yaml
+# Complete parameter configuration for the autonomous robot
+# ============================================================
+
+# ──────────────────────────────────────────────────────────────
+# Camera Node
+# ──────────────────────────────────────────────────────────────
+camera_node:
+  ros__parameters:
+    device_id: 0              # USB webcam index
+    video_file: ""            # Set to "/path/video.mp4" for offline testing
+    rtsp_url:   ""            # "rtsp://192.168.1.100:554/stream" for IP camera
+    width:  640
+    height: 480
+    fps:    30
+    frame_id: "camera_link"
+    flip_h: false
+    flip_v: false
+
+# ──────────────────────────────────────────────────────────────
+# Vision Preprocessing Node
+# ──────────────────────────────────────────────────────────────
+vision_preprocessing_node:
+  ros__parameters:
+    enable_motion_detect: true
+    enable_optical_flow:  true
+    enable_edge_detect:   true
+    blur_kernel:          5      # must be odd
+    canny_low:            50
+    canny_high:           150
+    min_contour_area:     500    # pixels²  — ignore tiny blobs
+    bg_history:           500
+    bg_var_threshold:     16.0
+    learning_rate:        0.005  # 0 = static background
+
+# ──────────────────────────────────────────────────────────────
+# Object Detection Node
+# ──────────────────────────────────────────────────────────────
+object_detection_node:
+  ros__parameters:
+    model_path:     "/home/admirer/workspace/models/yolo/yolov8n.pt"    # yolov8n (nano) | yolov8s | yolov8m
+    confidence_min: 0.45
+    iou_threshold:  0.45
+    device:         "cpu"           # "cuda:0" for GPU
+    classes_filter: []              # [] = all COCO 80 classes
+    # To filter indoor objects only, use:
+    # classes_filter: [0, 39, 41, 56, 57, 58, 59, 60, 62, 63, 67, 72, 73, 75, 76]
+    max_det:        50
+    publish_empty:  true
+
+# ──────────────────────────────────────────────────────────────
+# Tracking Node
+# ──────────────────────────────────────────────────────────────
+tracking_node:
+  ros__parameters:
+    max_age:       30      # frames before track death
+    min_hits:      3       # frames before track confirmed
+    iou_threshold: 0.3
+
+# ──────────────────────────────────────────────────────────────
+# Semantic Mapping Node
+# ──────────────────────────────────────────────────────────────
+semantic_mapping_node:
+  ros__parameters:
+    merge_dist_m:     1.0   # metres — merge nearby same-class detections
+    min_observations: 3     # detections to confirm an object
+    save_path:        "/tmp/semantic_map.json"
+    publish_rate_hz:  2.0
+
+# ──────────────────────────────────────────────────────────────
+# Navigation Node
+# ──────────────────────────────────────────────────────────────
+navigation_node:
+  ros__parameters:
+    min_frontier_size:  5      # cells in connected component
+    frontier_dist_min:  0.5    # metres — ignore frontiers too close
+    frontier_dist_max:  8.0    # metres
+    goal_tolerance_m:   0.4
+    stuck_timeout_s:    30.0
+    coverage_goal_pct:  80.0
+
+# ──────────────────────────────────────────────────────────────
+# Motor Control Node
+# ──────────────────────────────────────────────────────────────
+motor_control_node:
+  ros__parameters:
+    port:            "/dev/ttyUSB0"
+    baud_rate:       115200
+    wheel_radius_m:  0.065   # 6.5 cm — typical hobby wheel
+    wheelbase_m:     0.22    # 22 cm track width
+    max_rpm:         200.0
+    watchdog_s:      0.5
+    ramp_rpm_s:      300.0
+    ticks_per_rev:   360
+    simulation_mode: true    # SET FALSE on real hardware
