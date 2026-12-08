@@ -31,6 +31,10 @@ install(PROGRAMS
   planning/waypoint_saver.py
   control/pure_pursit.py
   control/keyboard_control.py
+  control/visualize.py
+  src/occmap.py
+  src/planner.py
+  src/twist.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

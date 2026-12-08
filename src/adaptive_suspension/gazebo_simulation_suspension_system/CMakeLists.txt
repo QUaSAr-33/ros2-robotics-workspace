@@ -8,9 +8,19 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
-# uncomment the following section in order to fill in
-# further dependencies manually.
-# find_package(<dependency> REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
+
+include_directories(include)
+
+add_executable(damper_telemetry_node src/damper_telemetry_node.cpp)
+ament_target_dependencies(damper_telemetry_node rclcpp std_msgs)
+
+install(TARGETS
+  damper_telemetry_node
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 install(PROGRAMS
   gazebo_simulation_suspension_system/dashboard_node.py
   gazebo_simulation_suspension_system/damper_controller_node.py

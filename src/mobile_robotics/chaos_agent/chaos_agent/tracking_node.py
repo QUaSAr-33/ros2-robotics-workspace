@@ -1,116 +1,119 @@
-import rclpy
-from rclpy.node import Node
-from std_msgs.msg import String
 import json
 import math
 import time
+import rclpy
+from rclpy.node import Node
+from std_msgs.msg import String
+
+
 class TrackingNode(Node):
+    """Associates normalized perception detections across frames into tracked targets."""
 
     def __init__(self):
         super().__init__('tracking_node')
+        self.declare_parameter('max_match_dist', 0.25)
+        self.declare_parameter('alpha', 0.6)
 
-        self.subscription = self.create_subscription(
-            String,
-            '/detections',
-            self.callback,
-            10
-        )
+        self.max_match_dist = float(self.get_parameter('max_match_dist').value)
+        self.alpha = float(self.get_parameter('alpha').value)
 
-        self.publisher_ = self.create_publisher(
-            String,
-            '/tracked_targets',
-            10
-        )
+        # Subscribe to /data (JSON list published by perception_node)
+        self.subscription = self.create_subscription(String, '/data', self.callback, 10)
+        self.publisher_ = self.create_publisher(String, '/tracked_targets', 10)
 
-        self.targets = {}  # id → state
+        self.targets = {}
         self.next_id = 0
+        self.get_logger().info('Chaos Agent Tracking Node Started')
 
-        self.alpha = 0.6  # smoothing factor
+    def callback(self, msg: String):
+        try:
+            data = json.loads(msg.data)
+        except json.JSONDecodeError:
+            return
 
-        self.get_logger().info("Tracking Node Started")
-
-    def callback(self, msg):
-        data = json.loads(msg.data)
-        detections = data.get("objects", [])
+        if isinstance(data, list):
+            detections = data
+        elif isinstance(data, dict):
+            detections = data.get('objects', data.get('detections', []))
+        else:
+            return
 
         updated_targets = {}
-
-        # Match detections to existing targets
         for det in detections:
             best_id = None
             best_dist = float('inf')
 
-            for tid, t in self.targets.items():
-                dist = self.distance(det, t)
-
-                if dist < best_dist and dist < 100:  # threshold
+            for tid, trk in self.targets.items():
+                if trk.get('type') != det.get('type'):
+                    continue
+                dist = self.distance(det, trk)
+                if dist < best_dist and dist < self.max_match_dist:
                     best_dist = dist
                     best_id = tid
 
             if best_id is not None:
                 updated_targets[best_id] = self.update_target(self.targets[best_id], det)
             else:
-                updated_targets[self.next_id] = self.create_target(det)
+                tid = self.next_id
                 self.next_id += 1
+                updated_targets[tid] = self.create_target(tid, det)
 
-        # Replace targets
         self.targets = updated_targets
+        out = {
+            'timestamp': time.time(),
+            'count': len(self.targets),
+            'targets': list(self.targets.values()),
+        }
+        self.publisher_.publish(String(data=json.dumps(out)))
 
-        # Publish
-        out = {"targets": list(self.targets.values())}
-        msg_out = String()
-        msg_out.data = json.dumps(out)
-
-        self.publisher_.publish(msg_out)
-
-    def create_target(self, det):
+    def create_target(self, tid: int, det: dict) -> dict:
         return {
-            "id": self.next_id,
-            "type": det["type"],
-            "x": det["x"],
-            "y": det["y"],
-            "vx": 0.0,
-            "vy": 0.0,
-            "last_time": time.time()
+            'id': tid,
+            'type': det.get('type', 'unknown'),
+            'x': float(det.get('x', 0.5)),
+            'y': float(det.get('y', 0.5)),
+            'vx': 0.0,
+            'vy': 0.0,
+            'conf': float(det.get('conf', 1.0)),
+            'hits': 1,
+            'last_time': time.time(),
         }
 
-    def update_target(self, old, det):
+    def update_target(self, old: dict, det: dict) -> dict:
         now = time.time()
-        dt = now - old["last_time"]
-
-        # smoothing
-        x = self.alpha * det["x"] + (1 - self.alpha) * old["x"]
-        y = self.alpha * det["y"] + (1 - self.alpha) * old["y"]
-
-        vx = (x - old["x"]) / dt if dt > 0 else 0
-        vy = (y - old["y"]) / dt if dt > 0 else 0
+        dt = max(1e-3, now - old['last_time'])
+        x = self.alpha * float(det.get('x', 0.5)) + (1.0 - self.alpha) * old['x']
+        y = self.alpha * float(det.get('y', 0.5)) + (1.0 - self.alpha) * old['y']
+        vx = (x - old['x']) / dt
+        vy = (y - old['y']) / dt
 
         return {
-            "id": old["id"],
-            "type": det["type"],
-            "x": x,
-            "y": y,
-            "vx": vx,
-            "vy": vy,
-            "last_time": now
+            'id': old['id'],
+            'type': det.get('type', old['type']),
+            'x': round(x, 4),
+            'y': round(y, 4),
+            'vx': round(vx, 4),
+            'vy': round(vy, 4),
+            'conf': float(det.get('conf', old.get('conf', 1.0))),
+            'hits': int(old.get('hits', 1)) + 1,
+            'last_time': now,
         }
 
-    def distance(self, det, target):
-        return math.sqrt((det["x"] - target["x"])**2 +
-                         (det["y"] - target["y"])**2)
+    def distance(self, det: dict, target: dict) -> float:
+        return math.hypot(float(det.get('x', 0.0)) - target['x'], float(det.get('y', 0.0)) - target['y'])
 
 
 def main(args=None):
     rclpy.init(args=args)
     node = TrackingNode()
-
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass
-
-    node.destroy_node()
-    rclpy.shutdown()
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

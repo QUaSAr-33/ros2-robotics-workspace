@@ -1,53 +1,46 @@
-
+import os
+import tempfile
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, RegisterEventHandler
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
-from launch.substitutions import Command, FindExecutable, PathJoinSubstitution, LaunchConfiguration
-
+from launch.substitutions import PathJoinSubstitution, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
-    # Declare arguments
-    declared_arguments = []
-    declared_arguments.append(
+    declared_arguments = [
         DeclareLaunchArgument(
             "gui",
-            default_value="true",
+            default_value="false",
             description="Start RViz2 automatically with this launch file.",
-        )
-    )
-    declared_arguments.append(
+        ),
         DeclareLaunchArgument(
             "use_mock_hardware",
-            default_value="false",
-            description="Start robot with mock hardware mirroring command to its states.",
-        )
-    )
+            default_value="true",
+            description="Start robot with mock_components/GenericSystem hardware interface.",
+        ),
+    ]
 
-    # Initialize Arguments
     gui = LaunchConfiguration("gui")
-    use_mock_hardware = LaunchConfiguration("use_mock_hardware")
+    pkg_dir = get_package_share_directory("diff_robot")
+    urdf_file = os.path.join(pkg_dir, "urdf", "diff_robot.urdf")
+    with open(urdf_file, "r") as infp:
+        robot_desc = infp.read().replace(
+            "gz_ros2_control/GazeboSimSystem",
+            "mock_components/GenericSystem",
+        )
+    robot_description = {"robot_description": robot_desc}
 
-    # Get URDF
-    robot_description_content = Command(
-        [
-            PathJoinSubstitution([FindExecutable(name="cat")]),
-            " ",
-            PathJoinSubstitution(
-                [FindPackageShare("diff_robot"), "urdf", "diff_robot.urdf"]
-            ),
-        ]
-    )
-    robot_description = {"robot_description": robot_description_content}
+    ctrl_src_yaml = os.path.join(pkg_dir, "control", "diff_drive_controller.yaml")
+    with open(ctrl_src_yaml, "r") as yfp:
+        mock_yaml = yfp.read().replace("use_sim_time: true", "use_sim_time: false")
+    mock_ctrl_file = os.path.join(tempfile.gettempdir(), "diff_robot_mock_controllers.yaml")
+    with open(mock_ctrl_file, "w") as yfp:
+        yfp.write(mock_yaml)
 
-    robot_controllers = PathJoinSubstitution(
-        [
-            FindPackageShare("diff_robot"),"control", "diff_drive_controller.yaml",
-        ]
-    )
     rviz_config_file = PathJoinSubstitution(
         [FindPackageShare("diff_robot"), "urdf", "rviz.rviz"]
     )
@@ -55,7 +48,7 @@ def generate_launch_description():
     control_node = Node(
         package="controller_manager",
         executable="ros2_control_node",
-        parameters=[robot_controllers],
+        parameters=[robot_description, mock_ctrl_file],
         output="both",
     )
     robot_state_pub_node = Node(
@@ -63,9 +56,6 @@ def generate_launch_description():
         executable="robot_state_publisher",
         output="both",
         parameters=[robot_description],
-        remappings=[
-            ("/diff_drive_controller/cmd_vel_unstamped", "/cmd_vel"),
-        ],
     )
     rviz_node = Node(
         package="rviz2",
@@ -73,22 +63,28 @@ def generate_launch_description():
         name="rviz2",
         output="log",
         arguments=["-d", rviz_config_file],
+        additional_env={"QT_QPA_PLATFORM": "xcb"},
         condition=IfCondition(gui),
     )
 
     joint_state_broadcaster_spawner = Node(
         package="controller_manager",
         executable="spawner",
-        arguments=["joint_state_broadcaster", "--controller-manager", "/controller_manager"],
+        arguments=["joint_state_broadcaster", "--controller-manager", "/controller_manager",
+                   "--param-file", mock_ctrl_file],
     )
 
     robot_controller_spawner = Node(
         package="controller_manager",
         executable="spawner",
-        arguments=["diff_robot_controller", "--controller-manager", "/controller_manager"],
+        arguments=[
+            "diff_drive_controller",
+            "--controller-manager", "/controller_manager",
+            "--param-file", mock_ctrl_file,
+            "--controller-ros-args", "-r /diff_drive_controller/cmd_vel_unstamped:=/cmd_vel",
+        ],
     )
 
-    # Delay rviz start after `joint_state_broadcaster`
     delay_rviz_after_joint_state_broadcaster_spawner = RegisterEventHandler(
         event_handler=OnProcessExit(
             target_action=joint_state_broadcaster_spawner,
@@ -96,7 +92,6 @@ def generate_launch_description():
         )
     )
 
-    # Delay start of robot_controller after `joint_state_broadcaster`
     delay_robot_controller_spawner_after_joint_state_broadcaster_spawner = RegisterEventHandler(
         event_handler=OnProcessExit(
             target_action=joint_state_broadcaster_spawner,
@@ -104,12 +99,10 @@ def generate_launch_description():
         )
     )
 
-    nodes = [
+    return LaunchDescription(declared_arguments + [
         control_node,
         robot_state_pub_node,
         joint_state_broadcaster_spawner,
         delay_rviz_after_joint_state_broadcaster_spawner,
         delay_robot_controller_spawner_after_joint_state_broadcaster_spawner,
-    ]
-
-    return LaunchDescription(declared_arguments + nodes)
+    ])

@@ -79,7 +79,8 @@ class DashboardNode(Node):
         pct = (pos + 0.09) / 0.18   # normalize 0..1
         prow = int((1.0 - pct) * 18)
 
-        os.system('clear')
+        if sys.stdout.isatty():
+            os.system('clear')
         print(f"\n{BOLD}{W}  ╔══════════════════════════════════════════════════════╗{RST}")
         print(f"{BOLD}{W}  ║    ELECTROMAGNETIC DAMPER — LIVE DASHBOARD           ║{RST}")
         print(f"{BOLD}{W}  ║    NIT Srinagar — Adaptive Suspension Project        ║{RST}")

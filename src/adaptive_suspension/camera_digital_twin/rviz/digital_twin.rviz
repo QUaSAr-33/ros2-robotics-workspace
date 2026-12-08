@@ -1,0 +1,67 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Cell Size: 1.0
+      Color: 90; 95; 105
+      Enabled: true
+      Name: Road Grid
+      Plane Cell Count: 24
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Name: TF
+      Show Names: true
+    - Class: rviz_default_plugins/PointCloud2
+      Color Transformer: RGB8
+      Enabled: true
+      Name: FullFrame RGB Cloud
+      Size (m): 0.035
+      Style: Flat Squares
+      Topic:
+        Depth: 3
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+        Value: /twin/pointcloud
+    - Class: rviz_default_plugins/Marker
+      Enabled: true
+      Name: Terrain Mesh
+      Topic:
+        Value: /twin/surface_mesh
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: Segmented 3D Objects
+      Topic:
+        Value: /twin/object_markers
+    - Alpha: 0.45
+      Class: rviz_default_plugins/Map
+      Enabled: true
+      Name: Twin Occupancy Grid
+      Topic:
+        Value: /twin/occupancy_grid
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Name: Dense Segmentation
+      Topic:
+        Depth: 2
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+        Value: /twin/segmentation
+  Global Options:
+    Background Color: 28; 31; 38
+    Fixed Frame: base_link
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 10.5
+      Focal Point:
+        X: 4.5
+        Y: 0.0
+        Z: 0.3
+      Name: Current View
+      Pitch: 0.38
+      Yaw: 3.14

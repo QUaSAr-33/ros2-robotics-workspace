@@ -1,0 +1,66 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="chaos_turret_world">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 8 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.3 0.3 0.3 1</specular>
+      <direction>-0.3 0.2 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry>
+          <material>
+            <ambient>0.18 0.20 0.24 1</ambient>
+            <diffuse>0.22 0.24 0.28 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Target Props & Projectile Pool (positioned live by action_node via gz set_pose_vector) -->
+    <model name="target_yellow">
+      <static>true</static>
+      <pose>2.2 0.7 0.35 0 0 0</pose>
+      <link name="link">
+        <visual name="v"><geometry><sphere><radius>0.12</radius></sphere></geometry>
+          <material><ambient>0.95 0.85 0.1 1</ambient><diffuse>0.95 0.85 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="target_red">
+      <static>true</static>
+      <pose>2.5 -0.6 0.35 0 0 0</pose>
+      <link name="link">
+        <visual name="v"><geometry><sphere><radius>0.14</radius></sphere></geometry>
+          <material><ambient>0.95 0.15 0.15 1</ambient><diffuse>0.95 0.15 0.15 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Pooled Projectiles (hidden under floor until fired) -->
+    <model name="proj_0"><static>true</static><pose>0 0 -5 0 0 0</pose><link name="l"><visual name="v"><geometry><sphere><radius>0.032</radius></sphere></geometry><material><ambient>1 0.45 0.05 1</ambient><diffuse>1 0.45 0.05 1</diffuse></material></visual></link></model>
+    <model name="proj_1"><static>true</static><pose>0 0 -5 0 0 0</pose><link name="l"><visual name="v"><geometry><sphere><radius>0.032</radius></sphere></geometry><material><ambient>1 0.45 0.05 1</ambient><diffuse>1 0.45 0.05 1</diffuse></material></visual></link></model>
+    <model name="proj_2"><static>true</static><pose>0 0 -5 0 0 0</pose><link name="l"><visual name="v"><geometry><sphere><radius>0.032</radius></sphere></geometry><material><ambient>1 0.45 0.05 1</ambient><diffuse>1 0.45 0.05 1</diffuse></material></visual></link></model>
+    <model name="proj_3"><static>true</static><pose>0 0 -5 0 0 0</pose><link name="l"><visual name="v"><geometry><sphere><radius>0.032</radius></sphere></geometry><material><ambient>1 0.45 0.05 1</ambient><diffuse>1 0.45 0.05 1</diffuse></material></visual></link></model>
+    <model name="proj_4"><static>true</static><pose>0 0 -5 0 0 0</pose><link name="l"><visual name="v"><geometry><sphere><radius>0.032</radius></sphere></geometry><material><ambient>1 0.45 0.05 1</ambient><diffuse>1 0.45 0.05 1</diffuse></material></visual></link></model>
+    <model name="proj_5"><static>true</static><pose>0 0 -5 0 0 0</pose><link name="l"><visual name="v"><geometry><sphere><radius>0.032</radius></sphere></geometry><material><ambient>1 0.45 0.05 1</ambient><diffuse>1 0.45 0.05 1</diffuse></material></visual></link></model>
+  </world>
+</sdf>

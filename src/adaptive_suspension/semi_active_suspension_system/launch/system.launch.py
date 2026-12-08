@@ -6,6 +6,7 @@ from launch_ros.actions import Node
 def generate_launch_description():
     args = [
         DeclareLaunchArgument('video_path',       default_value='',             description='Path to video file (empty = use camera)'),
+        DeclareLaunchArgument('synthetic',        default_value='false',        description='Force synthetic road stream'),
         DeclareLaunchArgument('device_id',        default_value='0',            description='Camera device ID'),
         DeclareLaunchArgument('fps',              default_value='30',           description='Camera FPS'),
         DeclareLaunchArgument('image_width',      default_value='640',          description='Frame width (px)'),
@@ -22,6 +23,7 @@ def generate_launch_description():
     ]
 
     video_path      = LaunchConfiguration('video_path')
+    synthetic       = LaunchConfiguration('synthetic')
     device_id       = LaunchConfiguration('device_id')
     fps             = LaunchConfiguration('fps')
     image_width     = LaunchConfiguration('image_width')
@@ -42,6 +44,7 @@ def generate_launch_description():
         output='screen',
         parameters=[{
             'video_path':  video_path,
+            'synthetic':   synthetic,
             'device_id':   device_id,
             'fps':         fps,
             'width':       image_width,

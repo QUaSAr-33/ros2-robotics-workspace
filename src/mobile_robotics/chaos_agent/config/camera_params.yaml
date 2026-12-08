@@ -5,3 +5,5 @@
     width: 640
     height: 480
     camera_url: ""
+    video_path: ""
+    synthetic: false

@@ -1,0 +1,81 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="digital_twin_world">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 12 0 0 0</pose>
+      <diffuse>0.9 0.9 0.85 1</diffuse>
+      <specular>0.3 0.3 0.3 1</specular>
+      <direction>-0.3 0.2 -0.9</direction>
+    </light>
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="col"><geometry><plane><normal>0 0 1</normal><size>80 80</size></plane></geometry></collision>
+        <visual name="vis"><geometry><plane><normal>0 0 1</normal><size>80 80</size></plane></geometry>
+          <material><ambient>0.18 0.20 0.22 1</ambient><diffuse>0.22 0.24 0.26 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="ego_vehicle">
+      <static>true</static>
+      <pose>0 0 0.28 0 0 0</pose>
+      <link name="chassis">
+        <visual name="body"><geometry><box><size>1.4 0.8 0.35</size></box></geometry>
+          <material><ambient>0.1 0.35 0.85 1</ambient><diffuse>0.15 0.45 0.95 1</diffuse></material></visual>
+        <visual name="cam_head"><pose>0.45 0 0.27 0 0.22 0</pose><geometry><box><size>0.16 0.22 0.12</size></box></geometry>
+          <material><ambient>0.1 0.8 0.9 1</ambient><diffuse>0.1 0.85 0.95 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="terrain_tile_0"><static>true</static><pose>2.0 -2.25 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_1"><static>true</static><pose>2.0 -0.75 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_2"><static>true</static><pose>2.0 0.75 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_3"><static>true</static><pose>2.0 2.25 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_4"><static>true</static><pose>4.0 -2.25 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_5"><static>true</static><pose>4.0 -0.75 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_6"><static>true</static><pose>4.0 0.75 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_7"><static>true</static><pose>4.0 2.25 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_8"><static>true</static><pose>6.0 -2.25 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_9"><static>true</static><pose>6.0 -0.75 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_10"><static>true</static><pose>6.0 0.75 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_11"><static>true</static><pose>6.0 2.25 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_12"><static>true</static><pose>8.0 -2.25 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_13"><static>true</static><pose>8.0 -0.75 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_14"><static>true</static><pose>8.0 0.75 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_15"><static>true</static><pose>8.0 2.25 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_16"><static>true</static><pose>10.0 -2.25 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_17"><static>true</static><pose>10.0 -0.75 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_18"><static>true</static><pose>10.0 0.75 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_19"><static>true</static><pose>10.0 2.25 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_20"><static>true</static><pose>12.0 -2.25 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_21"><static>true</static><pose>12.0 -0.75 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_22"><static>true</static><pose>12.0 0.75 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="terrain_tile_23"><static>true</static><pose>12.0 2.25 -0.03 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>1.92 1.44 0.06</size></box></geometry><material><ambient>0.32 0.34 0.38 1</ambient><diffuse>0.32 0.34 0.38 1</diffuse></material></visual></link></model>
+    <model name="pothole_pool_0"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><cylinder><radius>0.45</radius><length>0.06</length></cylinder></geometry><material><ambient>0.1 0.55 1.0 1</ambient><diffuse>0.1 0.55 1.0 1</diffuse></material></visual></link></model>
+    <model name="pothole_pool_1"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><cylinder><radius>0.45</radius><length>0.06</length></cylinder></geometry><material><ambient>0.1 0.55 1.0 1</ambient><diffuse>0.1 0.55 1.0 1</diffuse></material></visual></link></model>
+    <model name="pothole_pool_2"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><cylinder><radius>0.45</radius><length>0.06</length></cylinder></geometry><material><ambient>0.1 0.55 1.0 1</ambient><diffuse>0.1 0.55 1.0 1</diffuse></material></visual></link></model>
+    <model name="pothole_pool_3"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><cylinder><radius>0.45</radius><length>0.06</length></cylinder></geometry><material><ambient>0.1 0.55 1.0 1</ambient><diffuse>0.1 0.55 1.0 1</diffuse></material></visual></link></model>
+    <model name="pothole_pool_4"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><cylinder><radius>0.45</radius><length>0.06</length></cylinder></geometry><material><ambient>0.1 0.55 1.0 1</ambient><diffuse>0.1 0.55 1.0 1</diffuse></material></visual></link></model>
+    <model name="pothole_pool_5"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><cylinder><radius>0.45</radius><length>0.06</length></cylinder></geometry><material><ambient>0.1 0.55 1.0 1</ambient><diffuse>0.1 0.55 1.0 1</diffuse></material></visual></link></model>
+    <model name="bump_pool_0"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.55 1.4 0.12</size></box></geometry><material><ambient>1.0 0.72 0.1 1</ambient><diffuse>1.0 0.72 0.1 1</diffuse></material></visual></link></model>
+    <model name="bump_pool_1"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.55 1.4 0.12</size></box></geometry><material><ambient>1.0 0.72 0.1 1</ambient><diffuse>1.0 0.72 0.1 1</diffuse></material></visual></link></model>
+    <model name="bump_pool_2"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.55 1.4 0.12</size></box></geometry><material><ambient>1.0 0.72 0.1 1</ambient><diffuse>1.0 0.72 0.1 1</diffuse></material></visual></link></model>
+    <model name="bump_pool_3"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.55 1.4 0.12</size></box></geometry><material><ambient>1.0 0.72 0.1 1</ambient><diffuse>1.0 0.72 0.1 1</diffuse></material></visual></link></model>
+    <model name="bump_pool_4"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.55 1.4 0.12</size></box></geometry><material><ambient>1.0 0.72 0.1 1</ambient><diffuse>1.0 0.72 0.1 1</diffuse></material></visual></link></model>
+    <model name="bump_pool_5"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.55 1.4 0.12</size></box></geometry><material><ambient>1.0 0.72 0.1 1</ambient><diffuse>1.0 0.72 0.1 1</diffuse></material></visual></link></model>
+    <model name="obstacle_pool_0"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.65 0.65 0.95</size></box></geometry><material><ambient>0.95 0.15 0.15 1</ambient><diffuse>0.95 0.15 0.15 1</diffuse></material></visual></link></model>
+    <model name="obstacle_pool_1"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.65 0.65 0.95</size></box></geometry><material><ambient>0.95 0.15 0.15 1</ambient><diffuse>0.95 0.15 0.15 1</diffuse></material></visual></link></model>
+    <model name="obstacle_pool_2"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.65 0.65 0.95</size></box></geometry><material><ambient>0.95 0.15 0.15 1</ambient><diffuse>0.95 0.15 0.15 1</diffuse></material></visual></link></model>
+    <model name="obstacle_pool_3"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.65 0.65 0.95</size></box></geometry><material><ambient>0.95 0.15 0.15 1</ambient><diffuse>0.95 0.15 0.15 1</diffuse></material></visual></link></model>
+    <model name="obstacle_pool_4"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.65 0.65 0.95</size></box></geometry><material><ambient>0.95 0.15 0.15 1</ambient><diffuse>0.95 0.15 0.15 1</diffuse></material></visual></link></model>
+    <model name="obstacle_pool_5"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.65 0.65 0.95</size></box></geometry><material><ambient>0.95 0.15 0.15 1</ambient><diffuse>0.95 0.15 0.15 1</diffuse></material></visual></link></model>
+    <model name="obstacle_pool_6"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.65 0.65 0.95</size></box></geometry><material><ambient>0.95 0.15 0.15 1</ambient><diffuse>0.95 0.15 0.15 1</diffuse></material></visual></link></model>
+    <model name="obstacle_pool_7"><static>true</static><pose>0.0 0.0 -20.0 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.65 0.65 0.95</size></box></geometry><material><ambient>0.95 0.15 0.15 1</ambient><diffuse>0.95 0.15 0.15 1</diffuse></material></visual></link></model>
+  </world>
+</sdf>

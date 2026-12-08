@@ -95,7 +95,15 @@ def generate_launch_description():
         }]
     )
 
-    # ── 4. RViz2 — 3D visualiser ──────────────────────────────
+    # ── 4. C++ Damper Telemetry Node ──────────────────────────
+    telemetry = Node(
+        package='gazebo_simulation_suspension_system',
+        executable='damper_telemetry_node',
+        name='damper_telemetry_node',
+        output='screen',
+    )
+
+    # ── 5. RViz2 — 3D visualiser ──────────────────────────────
     rviz2 = ExecuteProcess(
         cmd=[
             'bash', '-c',
@@ -144,6 +152,7 @@ def generate_launch_description():
         rsp,
         joint_state_pub,
         controller,
+        telemetry,
         rviz2,
         dashboard_gui,
         dashboard_headless,

@@ -23,12 +23,17 @@ class CameraNode(Node):
         self.declare_parameter('height', 480)
         self.declare_parameter('width', 640)
         self.declare_parameter('camera_url', '')
+        self.declare_parameter('video_path', '')
+        self.declare_parameter('synthetic', False)
+        self.declare_parameter('publish_static_tf', False)
 
         self.device_id = self.get_parameter('device_id').value
         self.fps = self.get_parameter('fps').value
         self.width = self.get_parameter('width').value
         self.height = self.get_parameter('height').value
         self.camera_url = self.get_parameter('camera_url').value
+        self.video_path = str(self.get_parameter('video_path').value)
+        self.use_synthetic = bool(self.get_parameter('synthetic').value)
 
         if self.fps <= 0:
             raise ValueError("FPS must be greater than zero")
@@ -43,24 +48,31 @@ class CameraNode(Node):
         self.img_msg = Image()
         self.img_msg.header.frame_id = "camera_link"
 
-        self.source = self.camera_url if self.camera_url else self.device_id
+        self.source = self.video_path if self.video_path else (self.camera_url if self.camera_url else self.device_id)
+        self._synth_idx = 0
+        self._fail_count = 0
+        self.cap = None
 
-        self.cap = self._open_camera_stream()
-            
-        self.configure_camera()
-        
-        if not self.cap.isOpened():
-            raise RuntimeError("Failed to open camera stream")
+        if not self.use_synthetic:
+            self.cap = self._open_camera_stream()
+            if not self.cap.isOpened():
+                self.get_logger().warning('Camera unavailable; switching to synthetic multi-target stream.')
+                self.use_synthetic = True
+                self.cap.release()
+                self.cap = None
+            else:
+                self.configure_camera()
+                for _ in range(5):
+                    self.cap.read()
+
+        if self.use_synthetic:
+            actual_width, actual_height = float(self.width), float(self.height)
+            actual_fps = float(self.fps)
         else:
-            self.get_logger().info("Camera stream started.")
-
-        for _ in range(5):
-            self.cap.read()
-            
-        actual_width = self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)
-        actual_height = self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
-        actual_fps = self.cap.get(cv2.CAP_PROP_FPS)
-        self.get_logger().info(f"Camera Initialized: {actual_height}X{actual_width} at {actual_fps}")
+            actual_width = self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)
+            actual_height = self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+            actual_fps = self.cap.get(cv2.CAP_PROP_FPS)
+        self.get_logger().info(f"Camera Initialized: {actual_height}X{actual_width} at {actual_fps} (synthetic={self.use_synthetic})")
         
         self.frame_count = 0
         self.dropped_frames = 0
@@ -91,15 +103,46 @@ class CameraNode(Node):
         self.camera_info_msg.header.frame_id = "camera_link"
 
         self.tf_broadcaster = StaticTransformBroadcaster(self)
-        self.publish_camera_tf()
+        if bool(self.get_parameter('publish_static_tf').value):
+            self.publish_camera_tf()
 
         self.get_logger().info("Camera Node Started")
 
     def _open_camera_stream(self):
-        if isinstance(self.source, str) and self.source.startswith("http"):
+        if isinstance(self.source, str) and (self.source.startswith("http") or self.video_path):
             return cv2.VideoCapture(self.source)
+        return cv2.VideoCapture(self.source, cv2.CAP_V4L2)
+
+    def _generate_synthetic_frame(self):
+        """Cycles yellow ball -> red ball -> humanoid person silhouette for full-FSM showcase."""
+        import numpy as np
+        t = self._synth_idx
+        self._synth_idx += 1
+        frame = np.full((self.height, self.width, 3), 38, dtype=np.uint8)
+        phase_frame = t % 270
+        w, h = self.width, self.height
+
+        if phase_frame < 85:
+            # Phase 1: Yellow ball — steady pan/tilt tracking
+            yx = int(w * 0.5 + 185 * np.sin(t * 0.065))
+            yy = int(h * 0.5 + 85 * np.cos(t * 0.045))
+            cv2.circle(frame, (yx, yy), 26, (15, 225, 240), -1)
+        elif phase_frame < 185:
+            # Phase 2: Red ball — aggressive lock + projectile firing
+            rx = int(w * 0.5 + 165 * np.cos(t * 0.04))
+            ry = int(h * 0.5 + 75 * np.sin(t * 0.035))
+            cv2.circle(frame, (rx, ry), 28, (15, 15, 242), -1)
+            cv2.circle(frame, (rx - 7, ry - 7), 7, (120, 120, 255), -1)
         else:
-            return cv2.VideoCapture(self.source, cv2.CAP_V4L2)
+            # Phase 3: Synthetic humanoid intruder (cyan-blue silhouette) -> CHAOS_WEIRD
+            px = int(w * 0.5 + 140 * np.sin(t * 0.05))
+            py = int(h * 0.54)
+            color = (225, 155, 25)
+            cv2.circle(frame, (px, py - 78), 22, color, -1)
+            cv2.rectangle(frame, (px - 26, py - 52), (px + 26, py + 45), color, -1)
+            cv2.rectangle(frame, (px - 22, py + 45), (px - 6, py + 115), color, -1)
+            cv2.rectangle(frame, (px + 6, py + 45), (px + 22, py + 115), color, -1)
+        return frame
 
     def configure_camera(self):
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
@@ -108,16 +151,27 @@ class CameraNode(Node):
         self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
     def capture_frame(self):
-        ret, frame = self.cap.read()
         capture_time_ros = self.get_clock().now()
         capture_stamp = capture_time_ros.to_msg()
-        
-        if not ret:
-            self.get_logger().warning("Frame Capture Failed", throttle_duration_sec=1.0)
-            self.dropped_frames += 1
-            self.dropped_last_period += 1
-            self.reconnect_camera()
-            return
+        if self.use_synthetic or self.cap is None:
+            frame = self._generate_synthetic_frame()
+            ret = True
+        else:
+            ret, frame = self.cap.read()
+            if not ret and self.video_path:
+                self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                ret, frame = self.cap.read()
+            if not ret or frame is None:
+                self._fail_count += 1
+                self.dropped_frames += 1
+                self.dropped_last_period += 1
+                if self._fail_count > 10:
+                    self.get_logger().warning("Camera read failed; switching to synthetic fallback.")
+                    self.use_synthetic = True
+                return
+            self._fail_count = 0
+            if frame.shape[1] != self.width or frame.shape[0] != self.height:
+                frame = cv2.resize(frame, (self.width, self.height))
             
         if len(frame.shape) != 3 or frame.shape[2] != 3:
             self.get_logger().error(f"Unexpected Frame Encoding. Shape: {frame.shape}", throttle_duration_sec=1.0)
@@ -171,7 +225,7 @@ class CameraNode(Node):
         self.tf_broadcaster.sendTransform(t)
 
     def destroy_node(self):
-        if hasattr(self, 'cap') and self.cap.isOpened():
+        if hasattr(self, 'cap') and self.cap is not None and self.cap.isOpened():
             self.cap.release()
         super().destroy_node()
 

@@ -1,0 +1,8 @@
+ball_balancer_controller:
+  ros__parameters:
+    kp: 1.6
+    ki: 0.25
+    kd: 0.90
+    max_tilt_rad: 0.25
+    target_x: 0.0
+    target_y: 0.0
